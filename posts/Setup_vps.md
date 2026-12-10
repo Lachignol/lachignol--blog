@@ -1,4 +1,4 @@
-+++
++++ 
 title = "Installation et sécurisation de mon premier serveur" 
 description = "Installation d'un VPS Debian, sécurisation SSH, configuration des firewalls UFW et réseau, intégration de ufw-docker et déploiement avec Coolify." 
 date = 2025-04-19
@@ -8,6 +8,8 @@ date = 2025-04-19
 [footer] copyright = "©LaChignol"
 
 +++
+
+Voici mon guide personnel pour installer et sécuriser un premier VPS Debian 12, avant d'y déployer mes applications avec Coolify.
 
 #### Voici mon guide personnel pour installer et sécuriser un premier VPS Debian 12, avant d'y déployer mes applications avec Coolify.
 
