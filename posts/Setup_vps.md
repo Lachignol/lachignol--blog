@@ -1,6 +1,6 @@
 +++ 
 title = "Installation et sécurisation de mon premier serveur" 
-description = "Installation d'un VPS Debian 12, sécurisation SSH, configuration des firewalls UFW et Docker, puis déploiement d'applications avec Coolify." 
+description = "Installation d'un VPS Debian 12, sécurisation SSH, configuration des firewalls UFW et hébergeur, puis déploiement d'applications avec Coolify." 
 date = 2025-04-19
 
 [author] 
@@ -11,7 +11,7 @@ copyright = "© La Chignol"
 
 +++
 
-Voici mon guide personnel pour installer et sécuriser un premier VPS Debian 12 avant d'y déployer mes applications avec Coolify.
+Voici mon guide personnel pour installer et sécuriser un premier VPS avant d'y déployer mes applications avec Coolify.
 
 L'objectif est de partir d'un serveur vierge et de mettre en place une configuration simple, fonctionnelle et relativement sécurisée.
 
@@ -24,7 +24,6 @@ Au programme :
 - Configuration du firewall UFW.
 - Configuration du firewall réseau de l'hébergeur.
 - Installation de Docker et Coolify.
-- Intégration de ufw-docker.
 - Configuration du proxy et du domaine Coolify.
 - Protection avec Fail2Ban.
 - Mises à jour automatiques.
@@ -42,14 +41,11 @@ Pour ce tutoriel, j'utilise un VPS chez Netcup.
 
 Connectez-vous une première fois avec le compte root fourni par votre hébergeur :
 
-
-
 ```sh
 ssh root@votre_ip
 ```
 
 Mettre à jour le système :
-
 
 
 ```sh
@@ -59,13 +55,11 @@ apt update && apt upgrade -y
 Installer les paquets essentiels :
 
 
-
 ```sh
 apt install sudo ufw curl wget git jq openssl vim tmux fish fail2ban unattended-upgrades apt-listchanges -y
 ```
 
 Vérifier que Fish est installé :
-
 
 
 ```sh
@@ -111,8 +105,6 @@ Nous allons donc créer un utilisateur personnel avec les permissions sudo.
 
 Créer l'utilisateur :
 
-
-
 ```sh
 useradd -m -s /bin/fish votre_user
 usermod -aG sudo votre_user
@@ -129,7 +121,6 @@ Explications :
 Déconnectez-vous :
 
 
-
 ```sh
 exit
 ```
@@ -144,13 +135,11 @@ ssh votre_user@votre_ip
 Vérifier les permissions sudo :
 
 
-
 ```sh
 sudo whoami
 ```
 
 Résultat attendu :
-
 
 
 ```text
@@ -170,7 +159,6 @@ L'objectif est de ne plus utiliser de mot de passe pour se connecter au serveur.
 Sur votre ordinateur (et non sur le VPS), générez une clé :
 
 
-
 ```sh
 ssh-keygen -t ed25519 -C "votre_email@domaine.com"
 ```
@@ -180,13 +168,11 @@ Je recommande de protéger la clé privée avec une passphrase.
 Copiez ensuite la clé publique sur le serveur :
 
 
-
 ```sh
 ssh-copy-id -i ~/.ssh/id_ed25519.pub votre_user@votre_ip
 ```
 
 Tester la connexion :
-
 
 
 ```sh
@@ -208,13 +194,11 @@ Maintenant que notre utilisateur possède une clé SSH et les permissions sudo, 
 Ouvrir le fichier de configuration :
 
 
-
 ```sh
 sudo vim /etc/ssh/sshd_config
 ```
 
 Vérifier également les fichiers de surcharge :
-
 
 
 ```sh
@@ -224,7 +208,6 @@ sudo grep -RniE '^(Include|Port|PubkeyAuthentication|PasswordAuthentication|KbdI
 OpenSSH peut charger plusieurs fichiers de configuration. Vérifiez les éventuelles valeurs contradictoires avant de modifier les paramètres.
 
 Configurer les valeurs suivantes :
-
 
 
 ```text
@@ -254,13 +237,11 @@ Explications :
 Vérifier la syntaxe :
 
 
-
 ```sh
 sudo sshd -t
 ```
 
 Si aucune erreur n'apparaît, recharger SSH :
-
 
 
 ```sh
@@ -270,13 +251,11 @@ sudo systemctl reload ssh
 Vérifier les paramètres réellement appliqués :
 
 
-
 ```sh
 sudo sshd -T | grep -E 'permitrootlogin|passwordauthentication|pubkeyauthentication|kbdinteractiveauthentication'
 ```
 
 Résultat attendu :
-
 
 
 ```text
@@ -297,13 +276,11 @@ Il est possible de modifier ce port afin de réduire le bruit généré par les 
 Dans `/etc/ssh/sshd_config`, recherchez :
 
 
-
 ```text
 #Port 22
 ```
 
 Remplacez par exemple par :
-
 
 
 ```text
@@ -404,7 +381,7 @@ sudo ufw allow 443/tcp
 
 Nous n'ouvrons volontairement pas les ports suivants :
 
-- `8000` : accès au dashboard Coolify.
+- `8000` : accès direct au dashboard Coolify.
 - `6001` : communication temps réel.
 - `6002` : terminal web.
 
@@ -435,7 +412,19 @@ Configuration attendue :
 
 UFW conserve ses règles après un redémarrage du serveur.
 
-**Important :** Docker peut contourner certaines règles classiques d'UFW lorsqu'il publie directement des ports de conteneurs. C'est précisément pour cette raison que nous installerons ufw-docker plus loin dans ce tutoriel.
+**Important : Docker et UFW**
+
+Il faut toutefois connaître une particularité importante de Docker.
+
+Lorsqu'un conteneur publie directement un port sur le serveur avec une directive `ports:`, Docker configure ses propres règles réseau.
+
+Ces règles peuvent contourner les règles classiques d'UFW.
+
+Cela signifie qu'une règle `deny` dans UFW ne garantit pas nécessairement qu'un port publié par Docker soit inaccessible depuis Internet.
+
+C'est pour cette raison que nous allons utiliser le firewall réseau de notre hébergeur comme protection principale contre les connexions entrantes, conformément aux recommandations de Coolify.
+
+UFW reste une protection complémentaire pour les services de l'hôte.
 
 ---
 
@@ -443,9 +432,11 @@ UFW conserve ses règles après un redémarrage du serveur.
 
 Certains hébergeurs proposent un firewall réseau directement depuis leur interface d'administration.
 
-Je recommande fortement de l'utiliser en complément d'UFW lorsqu'il est disponible.
+Je recommande fortement de l'utiliser.
 
-Ce firewall permet de filtrer les connexions avant même qu'elles arrivent sur votre VPS.
+Contrairement à UFW, ce firewall filtre les connexions avant même qu'elles arrivent sur votre VPS.
+
+Il constitue donc une protection particulièrement intéressante pour les ports publiés par Docker.
 
 Dans les règles entrantes, nous allons uniquement autoriser les ports réellement nécessaires.
 
@@ -486,9 +477,19 @@ Chez Netcup, la configuration utilisée est :
 
 Ces règles sont spécifiques à l'interface Netcup. Les autres hébergeurs peuvent proposer des fonctionnalités différentes.
 
-**Important :** le firewall réseau de l'hébergeur et UFW sont deux protections complémentaires.
+**Important :**
 
-Pensez également à vérifier les règles IPv6 si votre serveur dispose d'une connectivité IPv6.
+- Le firewall réseau de l'hébergeur constitue notre première protection contre les connexions entrantes.
+- UFW reste activé en complément sur Debian.
+- Les ports non nécessaires restent fermés.
+- Les règles IPv4 et IPv6 doivent être vérifiées séparément.
+- Si vous utilisez un serveur distant géré par Coolify, pensez à autoriser également les connexions SSH provenant du serveur Coolify.
+
+La documentation Coolify recommande explicitement d'utiliser le firewall de l'hébergeur lorsqu'il est disponible et de ne pas compter uniquement sur UFW pour filtrer les ports Docker.
+
+Documentation :
+
+[https://coolify.io/docs/core/infrastructure/servers/firewall](<https://coolify.io/docs/core/infrastructure/servers/firewall>)
 
 ---
 
@@ -498,7 +499,7 @@ Nous allons maintenant installer Coolify.
 
 Documentation officielle :
 
-https://coolify.io/docs
+[https://coolify.io/docs](<https://coolify.io/docs>)
 
 Lancer le script officiel d'installation :
 
@@ -531,11 +532,13 @@ Par défaut, Coolify utilise notamment les ports suivants :
 
 - `8000` : dashboard.
 - `6001` : communication temps réel.
-- `6002` : terminal.
+- `6002` : terminal web.
 
-Nous avons volontairement bloqué ces ports au niveau du firewall réseau.
+Ces ports sont nécessaires pour l'accès direct à certaines fonctionnalités de Coolify.
 
-Pour accéder à l'interface sans les ouvrir publiquement, nous allons utiliser un tunnel SSH.
+Cependant, nous ne souhaitons pas les laisser accessibles publiquement.
+
+Pour accéder à l'interface sans ouvrir ces ports sur Internet, nous allons utiliser un tunnel SSH.
 
 Sur votre ordinateur :
 
@@ -565,184 +568,7 @@ Créez votre compte administrateur.
 
 ---
 
-##### 9 - Installer et configurer ufw-docker
-
-Une erreur fréquente consiste à penser qu'UFW suffit à protéger les ports des conteneurs Docker.
-
-Ce n'est pas toujours le cas.
-
-Docker configure ses propres règles réseau et peut contourner certaines règles classiques d'UFW lorsqu'un conteneur publie directement des ports sur le serveur.
-
-Pour corriger ce problème, nous allons utiliser `ufw-docker`.
-
-Cet outil permet de mieux intégrer les règles de filtrage Docker avec UFW.
-
-**Installation**
-
-Télécharger le script officiel :
-
-
-```sh
-sudo wget -O /usr/local/bin/ufw-docker \
-https://github.com/chaifeng/ufw-docker/raw/master/ufw-docker
-```
-
-Rendre le script exécutable :
-
-
-```sh
-sudo chmod +x /usr/local/bin/ufw-docker
-```
-
-Installer les règles nécessaires :
-
-
-```sh
-sudo ufw-docker install
-```
-
-Cette commande ajoute les règles nécessaires dans la configuration UFW pour filtrer le trafic destiné aux conteneurs Docker.
-
-Vérifier l'installation :
-
-
-```sh
-sudo ufw-docker check
-```
-
-**Configurer les accès Docker**
-
-Quelques commandes utiles :
-
-Afficher les règles :
-
-
-```sh
-sudo ufw-docker status
-```
-
-Afficher les règles d'un conteneur :
-
-
-```sh
-sudo ufw-docker list nom_du_conteneur
-```
-
-Autoriser un port pour un conteneur :
-
-
-```sh
-sudo ufw-docker allow nom_du_conteneur 80/tcp
-```
-
-Supprimer une autorisation :
-
-
-```sh
-sudo ufw-docker delete allow nom_du_conteneur 80/tcp
-```
-
-Recharger les règles :
-
-
-```sh
-sudo ufw-docker reload
-```
-
-**Important :**
-
-- Les règles ajoutées par ufw-docker sont intégrées à la configuration du firewall.
-- Après une modification de la configuration Docker, vérifiez que les règles correspondent toujours aux conteneurs actuels.
-- Après une recréation de conteneur par Coolify, vérifiez notamment les adresses IP et les règles associées.
-- Ne considérez pas un redémarrage de Docker comme une garantie de mise à jour des règles après chaque déploiement.
-
-Documentation officielle :
-
-https://github.com/chaifeng/ufw-docker
-
----
-
-##### 10 - Configurer ufw-docker pour Coolify
-
-Coolify utilise un proxy pour recevoir le trafic HTTP et HTTPS et le distribuer aux applications déployées.
-
-Par défaut, le conteneur proxy porte généralement le nom :
-
-
-```text
-coolify-proxy
-```
-
-Vérifier son existence :
-
-
-```sh
-sudo docker ps --filter name=coolify-proxy
-```
-
-Vérifier les ports publiés :
-
-
-```sh
-sudo docker ps --format "table {{.Names}}\t{{.Ports}}"
-```
-
-Si le proxy n'est pas encore démarré, démarrez-le depuis Coolify dans la configuration du serveur, rubrique Proxy.
-
-**Autoriser HTTP et HTTPS**
-
-Si le conteneur proxy s'appelle bien `coolify-proxy`, ajoutez les règles suivantes :
-
-
-```sh
-sudo ufw-docker allow coolify-proxy 80/tcp
-sudo ufw-docker allow coolify-proxy 443/tcp
-```
-
-Ces règles concernent les ports internes du conteneur proxy.
-
-Elles permettent au trafic public de rejoindre le proxy sans autoriser indistinctement les mêmes ports sur tous les conteneurs Docker.
-
-**Vérifier les règles**
-
-
-```sh
-sudo ufw-docker list coolify-proxy
-sudo ufw-docker status
-```
-
-Avec cette configuration :
-
-- Le port 80 permet de recevoir les requêtes HTTP.
-- Le port 443 permet de recevoir les requêtes HTTPS.
-- Les applications sont accessibles à travers le proxy Coolify.
-- Les ports d'administration ne sont pas exposés directement.
-
-**Gestion des changements de conteneurs**
-
-Coolify peut recréer son proxy lors d'une mise à jour ou d'une modification de configuration.
-
-Dans ce cas, vérifiez les règles :
-
-
-```sh
-sudo ufw-docker reload
-sudo ufw-docker list coolify-proxy
-```
-
-Si nécessaire, réappliquez les autorisations sur le conteneur actuel.
-
-**Important :** ne créez pas de règles pour les ports 8000, 6001 et 6002 sans nécessité.
-
-L'objectif est de conserver l'accès à l'administration Coolify via le proxy HTTPS, sans exposer directement les ports d'administration.
-
-Documentation :
-
-https://coolify.io/docs/core/networking-in-coolify
-
----
-
-##### 11 - Configurer le domaine et le proxy Coolify
+##### 9 - Configurer le domaine et le proxy Coolify
 
 Maintenant que notre installation fonctionne, nous allons configurer le domaine d'administration.
 
@@ -791,15 +617,103 @@ Une fois le domaine configuré, vérifiez que :
 
 Documentation :
 
-https://coolify.io/docs/core/networking-in-coolify
+[https://coolify.io/docs/core/networking-in-coolify](<https://coolify.io/docs/core/networking-in-coolify>)
 
 ---
 
-##### 12 - Configurer l'utilisateur SSH de Coolify
+##### 10 - Fermer les ports d'administration Coolify
+
+Maintenant que notre domaine est configuré et que le proxy fonctionne, nous pouvons fermer l'accès public direct aux ports d'administration.
+
+L'objectif est d'éviter que l'on puisse accéder directement à :
+
+
+```text
+http://votre_ip:8000
+```
+
+Mais uniquement à :
+
+
+```text
+https://coolify.mondomaine.com
+```
+
+**Ports à fermer**
+
+Dans le firewall réseau de votre hébergeur, vérifiez que les ports suivants ne sont pas autorisés :
+
+| Port | Utilisation | Accès public |
+| --- | --- | --- |
+| 8000 | Dashboard Coolify | Non |
+| 6001 | Temps réel | Non |
+| 6002 | Terminal web | Non |
+
+Le proxy Coolify permet de faire passer les fonctionnalités du dashboard, les mises à jour en temps réel et le terminal par les ports web habituels.
+
+Nous conservons donc uniquement :
+
+- SSH sur le port personnalisé.
+- HTTP sur le port 80.
+- HTTPS sur le port 443.
+
+**Et Docker dans tout ça ?**
+
+Il est important de comprendre que fermer un port dans UFW ne suffit pas toujours lorsqu'il est publié par Docker.
+
+C'est justement l'intérêt du firewall réseau de l'hébergeur : les connexions sont bloquées avant d'atteindre les règles réseau de Docker.
+
+Il n'est donc pas nécessaire d'installer un outil supplémentaire comme ufw-docker dans cette configuration.
+
+**Faut-il modifier le Docker Compose de Coolify ?**
+
+Il existe également une possibilité de limiter les bindings Docker à l'interface locale `127.0.0.1`.
+
+Cela permet de rendre certains ports accessibles uniquement depuis le serveur lui-même, plutôt que sur toutes ses interfaces réseau.
+
+Par exemple, une publication de port peut prendre cette forme :
+
+
+```yaml
+ports:
+  - "127.0.0.1:8000:8080"
+```
+
+Pour les ports d'administration Coolify, la documentation officielle propose notamment des adaptations de ce type dans certaines configurations.
+
+Cependant, je recommande de ne pas modifier manuellement le Docker Compose interne de Coolify sans suivre la procédure correspondant exactement à votre version.
+
+Une mauvaise modification peut empêcher le dashboard, le temps réel ou le terminal de fonctionner.
+
+Dans notre configuration, le firewall réseau de l'hébergeur suffit à bloquer l'accès public aux ports concernés.
+
+**Quelques bonnes pratiques supplémentaires**
+
+Je recommande également :
+
+- D'activer la double authentification ou les passkeys sur Coolify si disponibles.
+- D'utiliser un mot de passe administrateur unique et robuste.
+- De limiter le nombre de comptes administrateurs.
+- De ne jamais partager les accès API.
+- De conserver les secrets GitHub dans les paramètres prévus à cet effet.
+
+Vous pouvez également utiliser Cloudflare devant vos applications pour ajouter une protection WAF et une limitation des requêtes.
+
+Attention : si vous mettez en place des restrictions supplémentaires sur le dashboard, veillez à laisser passer les requêtes webhook GitHub.
+
+Documentation :
+
+[https://coolify.io/docs/knowledge-base/how-to/secure-your-server](<https://coolify.io/docs/knowledge-base/how-to/secure-your-server>)
+
+[https://coolify.io/docs/core/infrastructure/servers/firewall](<https://coolify.io/docs/core/infrastructure/servers/firewall>)
+
+---
+
+##### 11 - Configurer l'utilisateur SSH de Coolify
 
 Coolify doit disposer de permissions suffisantes pour gérer les applications, les conteneurs et les services du serveur.
 
-La documentation officielle propose une configuration avec un utilisateur non-root, mais cette fonctionnalité est expérimentale et nécessite des permissions sudo sans mot de passe.
+La documentation officielle propose une configuration avec un utilisateur non-root, mais cette fonctionnalité nécessite des permissions sudo sans mot de passe.
 
 Pour une installation sur le même VPS, conservez la configuration du serveur local mise en place par l'installateur Coolify.
 
@@ -835,57 +749,11 @@ Vérifiez la connexion depuis Coolify.
 
 Consultez la documentation officielle avant de mettre en place cette configuration :
 
-https://coolify.io/docs/core/infrastructure/servers/non-root-user
+[https://coolify.io/docs/core/infrastructure/servers/non-root-user](<https://coolify.io/docs/core/infrastructure/servers/non-root-user>)
 
 ---
 
-##### 13 - Sécuriser l'accès à Coolify
-
-Maintenant que notre domaine est configuré et que le proxy fonctionne, nous pouvons conserver l'accès à Coolify via son domaine HTTPS.
-
-L'objectif est d'éviter que l'on puisse accéder directement à :
-
-
-```text
-http://votre_ip:8000
-```
-
-Mais uniquement à :
-
-
-```text
-https://coolify.mondomaine.com
-```
-
-**Fermeture des ports d'administration**
-
-Les ports suivants ne sont pas autorisés dans le firewall réseau :
-
-- `8000`
-- `6001`
-- `6002`
-
-Ils ne sont donc pas accessibles publiquement.
-
-Le proxy Coolify permet de faire passer les fonctionnalités du dashboard, les mises à jour en temps réel et le terminal par les ports web habituels.
-
-**Important :** vérifiez que toutes les fonctionnalités fonctionnent correctement via le domaine HTTPS avant de considérer les ports d'administration comme définitivement fermés.
-
-Je recommande également :
-
-- D'activer la double authentification ou les passkeys sur Coolify si disponibles.
-- D'utiliser un mot de passe administrateur unique et robuste.
-- De limiter le nombre de comptes administrateurs.
-- De ne jamais partager les accès API.
-- De conserver les secrets GitHub dans les paramètres prévus à cet effet.
-
-Vous pouvez également utiliser Cloudflare devant vos applications pour ajouter une protection WAF et une limitation des requêtes.
-
-Attention : si vous mettez en place des restrictions supplémentaires sur le dashboard, veillez à laisser passer les requêtes webhook GitHub.
-
----
-
-##### 14 - Installer et configurer Fail2Ban
+##### 12 - Installer et configurer Fail2Ban
 
 Même si SSH utilise maintenant une authentification par clé, Fail2Ban reste une protection supplémentaire intéressante.
 
@@ -969,7 +837,7 @@ Un compteur à zéro ne signifie pas nécessairement qu'il ne fonctionne pas.
 
 ---
 
-##### 15 - Configurer les mises à jour automatiques de sécurité
+##### 13 - Configurer les mises à jour automatiques de sécurité
 
 Un serveur doit être régulièrement mis à jour.
 
@@ -1010,7 +878,7 @@ Vérifiez notamment les redémarrages nécessaires après certaines mises à jou
 
 ---
 
-##### 16 - Configurer les déploiements automatiques GitHub
+##### 14 - Configurer les déploiements automatiques GitHub
 
 Maintenant que Coolify est accessible via son domaine HTTPS, nous pouvons vérifier que les déploiements automatiques fonctionnent.
 
@@ -1033,6 +901,7 @@ Dans votre application Coolify :
 
 Effectuez une modification sur votre dépôt GitHub et poussez-la :
 
+
 ```sh
 git add .
 git commit -m "test deployment"
@@ -1049,11 +918,11 @@ Si le déploiement ne démarre pas, vérifiez également les dernières livraiso
 
 Documentation :
 
-https://coolify.io/docs/applications/deployments/automatic-deployments
+[https://coolify.io/docs/applications/deployments/automatic-deployments](<https://coolify.io/docs/applications/deployments/automatic-deployments>)
 
 ---
 
-##### 17 - Vérifier la configuration finale du serveur
+##### 15 - Vérifier la configuration finale du serveur
 
 Avant de considérer le serveur comme correctement configuré, vérifions les différents points.
 
@@ -1066,7 +935,6 @@ sudo sshd -T | grep -E 'permitrootlogin|passwordauthentication|pubkeyauthenticat
 
 Résultat attendu :
 
-text
 
 ```text
 port 2222
@@ -1085,21 +953,11 @@ sudo ufw status verbose
 
 Les ports entrants attendus sont :
 
-text
 
 ```text
 2222/tcp
 80/tcp
 443/tcp
-```
-
-**Vérification ufw-docker**
-
-
-```sh
-sudo ufw-docker check
-sudo ufw-docker status
-sudo ufw-docker list coolify-proxy
 ```
 
 **Vérification Fail2Ban**
@@ -1130,7 +988,11 @@ sudo ss -tulpn
 sudo docker ps --format "table {{.Names}}\t{{.Ports}}"
 ```
 
+Cette commande permet notamment de visualiser les ports publiés par les conteneurs.
+
 Vérifiez qu'aucun service d'administration ou base de données n'est exposé publiquement sans nécessité.
+
+Attention : un port publié par Docker peut contourner les règles classiques d'UFW. C'est pourquoi il faut également vérifier les règles du firewall réseau de l'hébergeur.
 
 **Vérification depuis l'extérieur**
 
@@ -1188,33 +1050,19 @@ sudo systemctl status ufw
 sudo systemctl status fail2ban
 ```
 
-Puis :
-
-
-```sh
-sudo ufw-docker check
-sudo ufw-docker status
-```
-
 Vérifiez enfin que :
 
 - SSH fonctionne sur le port 2222.
 - Coolify est accessible via son domaine HTTPS.
 - Le proxy est démarré.
 - Les applications sont accessibles.
-- Les règles ufw-docker sont toujours présentes.
 - Les ports d'administration ne sont toujours pas accessibles publiquement.
-
-Si le proxy a été recréé après le redémarrage, vérifiez également ses règles avec :
-
-
-```sh
-sudo ufw-docker list coolify-proxy
-```
+- Les règles du firewall réseau de l'hébergeur sont toujours actives.
+- Aucun nouveau port inutile n'est exposé par Docker.
 
 ---
 
-##### 18 - Quelques bonnes pratiques supplémentaires
+##### 16 - Quelques bonnes pratiques supplémentaires
 
 Quelques recommandations pour aller encore plus loin :
 
@@ -1230,7 +1078,8 @@ Quelques recommandations pour aller encore plus loin :
 - Tester régulièrement la restauration des sauvegardes.
 - Utiliser un WAF pour protéger les applications accessibles publiquement.
 - Vérifier régulièrement les règles des firewalls UFW et de l'hébergeur.
-- Vérifier les règles ufw-docker après les mises à jour et les recréations de conteneurs.
+- Ne publier un port Docker que lorsque cela est réellement nécessaire.
+- Privilégier les réseaux Docker privés pour les communications entre services.
 - Ne jamais stocker de clés privées ou de secrets dans un dépôt Git public.
 
 ---
@@ -1254,12 +1103,14 @@ Notre architecture est désormais la suivante :
 
 Notre stratégie repose sur plusieurs niveaux de protection :
 
-1. Le firewall local UFW sur Debian.
-2. Le firewall réseau de l'hébergeur, lorsqu'il est disponible.
-3. ufw-docker pour gérer correctement le trafic réseau des conteneurs Docker.
-4. Fail2Ban pour limiter les tentatives de connexion SSH.
+1. Le firewall réseau de l'hébergeur, qui filtre les connexions avant qu'elles arrivent sur le VPS.
+2. UFW sur Debian, comme protection complémentaire pour les services de l'hôte.
+3. Fail2Ban pour limiter les tentatives de connexion SSH.
+4. Le proxy Coolify pour centraliser l'accès HTTP et HTTPS aux applications.
 
-Docker est également surveillé pour éviter qu'un conteneur expose accidentellement un service.
+Nous faisons également attention aux ports publiés par Docker afin d'éviter qu'un conteneur expose accidentellement un service sur Internet.
+
+Il n'est donc pas nécessaire d'ajouter ufw-docker à cette configuration : nous privilégions le firewall réseau de l'hébergeur, conformément aux recommandations de Coolify.
 
 L'objectif est de ne rendre public que ce qui doit réellement l'être.
 
@@ -1271,3 +1122,4 @@ Parce que bon... on a déjà assez de visiteurs avec les bots qui scannent Inter
 ```sh
 sudo laissez_mon_serveur_tranquille !!
 ```
+
