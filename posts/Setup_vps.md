@@ -1,4 +1,4 @@
-+++ 
++++
 title = "Installation et sécurisation de mon premier serveur" 
 description = "Installation d'un VPS Debian, sécurisation SSH, configuration des firewalls UFW et réseau, intégration de ufw-docker et déploiement avec Coolify." 
 date = 2025-04-19
@@ -618,7 +618,7 @@ Ce service permet de recharger les règles de firewall lorsque Docker redémarre
 
 Installer le service :
 
-sh
+
 
 ```sh
 sudo ufw-docker install-service
@@ -626,7 +626,7 @@ sudo ufw-docker install-service
 
 Activer le service :
 
-sh
+
 
 ```sh
 sudo systemctl enable --now ufw-docker
@@ -634,7 +634,7 @@ sudo systemctl enable --now ufw-docker
 
 Vérifier son fonctionnement :
 
-sh
+
 
 ```sh
 sudo systemctl status ufw-docker
@@ -642,7 +642,7 @@ sudo systemctl status ufw-docker
 
 Vérifier son activation au démarrage :
 
-sh
+
 
 ```sh
 sudo systemctl is-enabled ufw-docker
@@ -650,7 +650,7 @@ sudo systemctl is-enabled ufw-docker
 
 Résultat attendu :
 
-text
+
 
 ```text
 enabled
@@ -669,7 +669,7 @@ Quelques commandes utiles :
 
 Afficher les règles :
 
-sh
+
 
 ```sh
 sudo ufw-docker status
@@ -677,7 +677,7 @@ sudo ufw-docker status
 
 Afficher les règles d'un conteneur :
 
-sh
+
 
 ```sh
 sudo ufw-docker list nom_du_conteneur
@@ -685,7 +685,7 @@ sudo ufw-docker list nom_du_conteneur
 
 Autoriser un port pour un conteneur :
 
-sh
+
 
 ```sh
 sudo ufw-docker allow nom_du_conteneur 80/tcp
@@ -693,7 +693,6 @@ sudo ufw-docker allow nom_du_conteneur 80/tcp
 
 Supprimer cette autorisation :
 
-sh
 
 ```sh
 sudo ufw-docker delete allow nom_du_conteneur 80/tcp
@@ -701,7 +700,6 @@ sudo ufw-docker delete allow nom_du_conteneur 80/tcp
 
 Si l'adresse IP d'un conteneur change après une recréation, vous pouvez recharger les règles :
 
-sh
 
 ```sh
 sudo ufw-docker reload
@@ -721,7 +719,6 @@ Avec Coolify, le trafic public des applications passe normalement par le contene
 
 Par défaut, celui-ci porte généralement le nom :
 
-text
 
 ```text
 coolify-proxy
@@ -729,7 +726,6 @@ coolify-proxy
 
 Vérifiez son existence :
 
-sh
 
 ```sh
 sudo docker ps --filter name=coolify-proxy
@@ -737,7 +733,6 @@ sudo docker ps --filter name=coolify-proxy
 
 Vérifiez également ses ports :
 
-sh
 
 ```sh
 sudo docker ps --format "table {{.Names}}\t{{.Ports}}"
@@ -749,7 +744,6 @@ Si le proxy n'est pas encore démarré, démarrez-le depuis Coolify dans Servers
 
 Si le conteneur proxy s'appelle bien `coolify-proxy`, ajoutez les règles suivantes :
 
-sh
 
 ```sh
 sudo ufw-docker allow coolify-proxy 80/tcp
@@ -766,7 +760,6 @@ Elles évitent d'autoriser indistinctement tous les conteneurs qui pourraient ut
 
 Afficher les règles ufw-docker :
 
-sh
 
 ```sh
 sudo ufw-docker status
@@ -774,7 +767,6 @@ sudo ufw-docker status
 
 Afficher les règles du proxy :
 
-sh
 
 ```sh
 sudo ufw-docker list coolify-proxy
@@ -782,7 +774,6 @@ sudo ufw-docker list coolify-proxy
 
 Vérifier également les règles UFW :
 
-sh
 
 ```sh
 sudo ufw status numbered
@@ -794,7 +785,7 @@ Coolify peut recréer son proxy lors d'une mise à jour ou d'une modification de
 
 Si le conteneur est recréé et que son adresse IP change, vérifiez les règles correspondantes :
 
-sh
+
 
 ```sh
 sudo ufw-docker reload
@@ -824,7 +815,7 @@ Vous pouvez choisir le sous-domaine que vous souhaitez pour votre interface d'ad
 
 Par exemple :
 
-text
+
 
 ```text
 https://admin.mondomaine.com
@@ -843,7 +834,7 @@ Dans l'onglet Servers :
 
 Par exemple :
 
-text
+
 
 ```text
 *.mondomaine.com
@@ -887,7 +878,7 @@ sudo useradd --create-home --user-group --shell /bin/bash --password 'NP' coolus
 
 Vérifier son état :
 
-sh
+
 
 ```sh
 sudo passwd -S cooluser
@@ -899,7 +890,7 @@ Le statut doit être `P` et non `L`.
 
 Créer le fichier sudoers :
 
-sh
+
 
 ```sh
 echo 'cooluser ALL=(ALL) NOPASSWD: ALL' | sudo tee /etc/sudoers.d/cooluser
@@ -907,7 +898,7 @@ echo 'cooluser ALL=(ALL) NOPASSWD: ALL' | sudo tee /etc/sudoers.d/cooluser
 
 Définir les permissions :
 
-sh
+
 
 ```sh
 sudo chmod 440 /etc/sudoers.d/cooluser
@@ -915,7 +906,7 @@ sudo chmod 440 /etc/sudoers.d/cooluser
 
 Vérifier :
 
-sh
+
 
 ```sh
 sudo visudo -cf /etc/sudoers.d/cooluser
@@ -923,7 +914,7 @@ sudo visudo -cf /etc/sudoers.d/cooluser
 
 Tester :
 
-sh
+
 
 ```sh
 sudo su - cooluser -c 'sudo -n whoami'
@@ -931,7 +922,7 @@ sudo su - cooluser -c 'sudo -n whoami'
 
 Résultat attendu :
 
-text
+
 
 ```text
 root
@@ -954,7 +945,7 @@ Ne mettez pas de passphrase sur cette clé : Coolify doit pouvoir l'utiliser aut
 
 Sur le serveur :
 
-sh
+
 
 ```sh
 sudo install -d -m 700 -o cooluser -g cooluser /home/cooluser/.ssh
@@ -962,7 +953,7 @@ sudo install -d -m 700 -o cooluser -g cooluser /home/cooluser/.ssh
 
 Ouvrez le fichier :
 
-sh
+
 
 ```sh
 sudo vim /home/cooluser/.ssh/authorized_keys
@@ -972,7 +963,7 @@ Collez la clé publique générée dans Coolify.
 
 Appliquez les permissions :
 
-sh
+
 
 ```sh
 sudo chown cooluser:cooluser /home/cooluser/.ssh/authorized_keys
@@ -1006,7 +997,7 @@ Maintenant que notre domaine est configuré et que le proxy fonctionne, nous pou
 
 L'objectif est d'éviter que l'on puisse accéder à :
 
-text
+
 
 ```text
 http://votre_ip:8000
@@ -1014,7 +1005,7 @@ http://votre_ip:8000
 
 Mais uniquement à :
 
-text
+
 
 ```text
 https://coolify.votredomaine.com
@@ -1062,7 +1053,7 @@ Notre stratégie est maintenant de :
 
 Sur le serveur :
 
-sh
+
 
 ```sh
 sudo ss -tulpn
@@ -1070,7 +1061,6 @@ sudo ss -tulpn
 
 Pour inspecter les ports publiés par Docker :
 
-sh
 
 ```sh
 sudo docker ps --format "table {{.Names}}\t{{.Ports}}"
@@ -1094,7 +1084,7 @@ Il permet notamment de bloquer automatiquement les adresses IP qui effectuent tr
 
 Installer Fail2Ban :
 
-sh
+
 
 ```sh
 sudo apt install fail2ban -y
@@ -1102,7 +1092,7 @@ sudo apt install fail2ban -y
 
 Créer un fichier de configuration dédié :
 
-sh
+
 
 ```sh
 sudo vim /etc/fail2ban/jail.d/sshd.local
@@ -1110,7 +1100,7 @@ sudo vim /etc/fail2ban/jail.d/sshd.local
 
 Ajouter :
 
-ini
+
 
 ```ini
 [sshd]
@@ -1133,7 +1123,7 @@ Explications :
 
 Vérifier la configuration :
 
-sh
+
 
 ```sh
 sudo fail2ban-client -t
@@ -1141,7 +1131,7 @@ sudo fail2ban-client -t
 
 Activer et redémarrer Fail2Ban :
 
-sh
+
 
 ```sh
 sudo systemctl enable --now fail2ban
@@ -1150,7 +1140,7 @@ sudo systemctl restart fail2ban
 
 Vérifier le fonctionnement :
 
-sh
+
 
 ```sh
 sudo fail2ban-client status
@@ -1158,7 +1148,7 @@ sudo fail2ban-client status
 
 Puis :
 
-sh
+
 
 ```sh
 sudo fail2ban-client status sshd
@@ -1166,7 +1156,7 @@ sudo fail2ban-client status sshd
 
 Vous pouvez également consulter les journaux :
 
-sh
+
 
 ```sh
 sudo journalctl -u fail2ban --since "24 hours ago"
@@ -1184,7 +1174,6 @@ Nous allons utiliser `unattended-upgrades` afin d'automatiser les mises à jour 
 
 Installer les paquets :
 
-sh
 
 ```sh
 sudo apt install unattended-upgrades apt-listchanges -y
@@ -1192,7 +1181,7 @@ sudo apt install unattended-upgrades apt-listchanges -y
 
 Activer les mises à jour automatiques :
 
-sh
+
 
 ```sh
 sudo dpkg-reconfigure -plow unattended-upgrades
@@ -1200,7 +1189,7 @@ sudo dpkg-reconfigure -plow unattended-upgrades
 
 Vérifier le fonctionnement :
 
-sh
+
 
 ```sh
 systemctl status unattended-upgrades
@@ -1208,7 +1197,7 @@ systemctl status unattended-upgrades
 
 Je recommande également de vérifier régulièrement les mises à jour disponibles :
 
-sh
+
 
 ```sh
 sudo apt update
@@ -1240,7 +1229,6 @@ Dans votre application Coolify :
 
 Effectuez une modification sur votre dépôt GitHub et poussez-la :
 
-sh
 
 ```sh
 git add .
@@ -1266,7 +1254,7 @@ Avant de considérer le serveur comme correctement configuré, vérifions les di
 
 **Vérification SSH**
 
-sh
+
 
 ```sh
 sudo sshd -T | grep -E 'permitrootlogin|passwordauthentication|pubkeyauthentication|kbdinteractiveauthentication|port'
@@ -1274,7 +1262,7 @@ sudo sshd -T | grep -E 'permitrootlogin|passwordauthentication|pubkeyauthenticat
 
 Résultat attendu :
 
-text
+
 
 ```text
 port 2222
@@ -1286,7 +1274,7 @@ kbdinteractiveauthentication no
 
 **Vérification UFW**
 
-sh
+
 
 ```sh
 sudo ufw status verbose
@@ -1294,7 +1282,7 @@ sudo ufw status verbose
 
 Les ports entrants attendus sont :
 
-text
+
 
 ```text
 2222/tcp
@@ -1304,7 +1292,7 @@ text
 
 **Vérification ufw-docker**
 
-sh
+
 
 ```sh
 sudo ufw-docker check
@@ -1314,7 +1302,7 @@ sudo ufw-docker list coolify-proxy
 
 Vérifier le service systemd :
 
-sh
+
 
 ```sh
 sudo systemctl status ufw-docker
@@ -1323,7 +1311,7 @@ sudo systemctl is-enabled ufw-docker
 
 **Vérification Fail2Ban**
 
-sh
+
 
 ```sh
 sudo fail2ban-client status sshd
@@ -1331,7 +1319,7 @@ sudo fail2ban-client status sshd
 
 **Vérification des services**
 
-sh
+
 
 ```sh
 sudo systemctl --failed
@@ -1339,7 +1327,7 @@ sudo systemctl --failed
 
 **Vérification des ports en écoute**
 
-sh
+
 
 ```sh
 sudo ss -tulpn
@@ -1347,7 +1335,7 @@ sudo ss -tulpn
 
 **Vérification des ports publiés par Docker**
 
-sh
+
 
 ```sh
 sudo docker ps --format "table {{.Names}}\t{{.Ports}}"
@@ -1359,7 +1347,7 @@ Depuis une machine extérieure au serveur, vérifiez les ports publics.
 
 Vous pouvez utiliser nmap :
 
-sh
+
 
 ```sh
 nmap -Pn -p 22,80,443,8000,6001,6002 votre_ip
@@ -1367,7 +1355,7 @@ nmap -Pn -p 22,80,443,8000,6001,6002 votre_ip
 
 Les seuls ports TCP que nous souhaitons exposer sont :
 
-text
+
 
 ```text
 2222/tcp
@@ -1377,7 +1365,7 @@ text
 
 Les ports suivants doivent être inaccessibles publiquement :
 
-text
+
 
 ```text
 22/tcp
@@ -1398,7 +1386,7 @@ Avant cela, assurez-vous de disposer d'un accès console chez votre hébergeur e
 
 Redémarrer :
 
-sh
+
 
 ```sh
 sudo reboot
@@ -1406,7 +1394,7 @@ sudo reboot
 
 Après le redémarrage, vérifiez :
 
-sh
+
 
 ```sh
 sudo systemctl status docker
@@ -1417,7 +1405,7 @@ sudo systemctl status fail2ban
 
 Puis :
 
-sh
+
 
 ```sh
 sudo ufw-docker check
