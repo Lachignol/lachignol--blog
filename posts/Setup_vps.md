@@ -3,9 +3,11 @@ title = "Installation et sécurisation de mon premier serveur"
 description = "Installation d'un VPS Debian, sécurisation SSH, configuration des firewalls UFW et réseau, intégration de ufw-docker et déploiement avec Coolify." 
 date = 2025-04-19
 
-[author] name = "La Chignol" email = "Pas d'email for you "
+[author] 
+name = "La Chignol" email = "Pas d'email for you "
 
-[footer] copyright = "©LaChignol"
+[footer] 
+copyright = "©LaChignol"
 
 +++
 
