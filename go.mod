@@ -1,6 +1,6 @@
 module github.com/Lachignol/lachignol-blog
 
-go 1.22.3
+go 1.27.5
 
 require (
 	github.com/adrg/frontmatter v0.2.0
