@@ -5,7 +5,9 @@ date = 2025-04-19
 
 [author] name = "La Chignol"
 
-[footer] copyright = "© La Chignol" +++
+[footer] copyright = "© La Chignol" 
+
++++
 
 Voici mon guide personnel pour installer et sécuriser un premier VPS Debian 12 avant d'y déployer mes applications avec Coolify.
 
