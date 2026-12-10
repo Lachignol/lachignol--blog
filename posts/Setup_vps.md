@@ -4,7 +4,8 @@ description = "Installation d'un VPS Debian, sécurisation SSH, configuration de
 date = 2025-04-19
 
 [author] 
-name = "La Chignol" email = "Pas d'email for you "
+name = "La Chignol" 
+email = "Pas d'email for you "
 
 [footer] 
 copyright = "©LaChignol"
