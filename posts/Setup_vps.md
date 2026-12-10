@@ -440,12 +440,10 @@ Il constitue donc une protection particulièrement intéressante pour les ports 
 
 Dans les règles entrantes, nous allons uniquement autoriser les ports réellement nécessaires.
 
-| Description | Direction | Protocole | Action | Port |
-| --- | --- | --- | --- | --- |
-| SSH | INCOMING | TCP | ACCEPT | 2222 |
-| HTTP | INCOMING | TCP | ACCEPT | 80 |
-| HTTPS | INCOMING | TCP | ACCEPT | 443 |
-| Tout le reste | INCOMING | ANY | DROP | Tous |
+- **SSH** : `INCOMING` · `TCP` · `ACCEPT` · Port `2222`
+- **HTTP** : `INCOMING` · `TCP` · `ACCEPT` · Port `80`
+- **HTTPS** : `INCOMING` · `TCP` · `ACCEPT` · Port `443`
+- **Tout le reste** : `INCOMING` · `ANY` · `DROP` · Tous les ports
 
 La règle `DROP ALL` doit être placée après les règles d'autorisation.
 
